@@ -26,7 +26,7 @@ jobs:
           cache: true
 
       - name: Generate Android project
-        run: flutter create . --platforms=android --org com.pidz
+        run: flutter create . --project-name pidz_slowmo_studio --platforms=android --org com.pidz
 
       - name: Get dependencies
         run: flutter pub get

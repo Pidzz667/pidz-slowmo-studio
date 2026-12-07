@@ -4,7 +4,6 @@ import 'package:file_picker/file_picker.dart';
 import 'package:video_player/video_player.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:ffmpeg_kit_flutter_new/ffmpeg_kit.dart';
-import 'package:ffmpeg_kit_flutter_new/return_code.dart';
 import 'package:gal/gal.dart';
 
 void main() => runApp(const PidzApp());
@@ -222,8 +221,10 @@ class _EditorPageState extends State<EditorPage> {
             const SizedBox(height: 18),
             if (busy || outputPath != null) ...[
               _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [const Expanded(child: Text('STATUS EXPORT', style: TextStyle(fontWeight: FontWeight.bold)),
-                  Text('${(progress * 100).round()}%', style: const TextStyle(color: blue, fontWeight: FontWeight.bold))]),
+                Row(children: [
+                  const Expanded(child: Text('STATUS EXPORT', style: TextStyle(fontWeight: FontWeight.bold))),
+                  Text('${(progress * 100).round()}%', style: const TextStyle(color: blue, fontWeight: FontWeight.bold)),
+                ]),
                 const SizedBox(height: 10),
                 LinearProgressIndicator(value: busy ? null : progress, backgroundColor: Colors.white10, color: blue),
                 const SizedBox(height: 9),

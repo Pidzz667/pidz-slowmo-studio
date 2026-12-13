@@ -29,15 +29,28 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   String device = 'Memuat informasi perangkat...';
   int tab = 0;
   bool busy = false;
+  late final AnimationController _ambient = AnimationController(
+    vsync: this, duration: const Duration(seconds: 5),
+  )..repeat(reverse: true);
+  late final AnimationController _intro = AnimationController(
+    vsync: this, duration: const Duration(milliseconds: 900),
+  )..forward();
 
   @override
   void initState() {
     super.initState();
     _loadDevice();
+  }
+
+  @override
+  void dispose() {
+    _ambient.dispose();
+    _intro.dispose();
+    super.dispose();
   }
 
   Future<void> _loadDevice() async {
@@ -95,11 +108,42 @@ class _HomePageState extends State<HomePage> {
     ];
     return Scaffold(
       body: SafeArea(child: Stack(children: [
-        Positioned(top: -110, right: -80, child: _glow(260)),
-        Positioned(bottom: 120, left: -130, child: _glow(250)),
+        AnimatedBuilder(
+          animation: _ambient,
+          builder: (_, __) => Stack(children: [
+            Positioned(
+              top: -125 + (_ambient.value * 28), right: -90,
+              child: _glow(280 + (_ambient.value * 24)),
+            ),
+            Positioned(
+              bottom: 90 - (_ambient.value * 25), left: -145,
+              child: _glow(260 + (_ambient.value * 20)),
+            ),
+          ]),
+        ),
         Column(children: [
-          _topBar(),
-          Expanded(child: AnimatedSwitcher(duration: const Duration(milliseconds: 350), child: pages[tab])),
+          FadeTransition(
+            opacity: CurvedAnimation(parent: _intro, curve: Curves.easeOut),
+            child: SlideTransition(
+              position: Tween<Offset>(begin: const Offset(0, -.16), end: Offset.zero)
+                  .animate(CurvedAnimation(parent: _intro, curve: Curves.easeOutCubic)),
+              child: _topBar(),
+            ),
+          ),
+          Expanded(child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 450),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: SlideTransition(
+                position: Tween<Offset>(begin: const Offset(.035, 0), end: Offset.zero)
+                    .animate(animation),
+                child: child,
+              ),
+            ),
+            child: KeyedSubtree(key: ValueKey(tab), child: pages[tab]),
+          )),
           _nav(),
         ]),
       ])),
@@ -112,9 +156,18 @@ class _HomePageState extends State<HomePage> {
   Widget _topBar() => Padding(
     padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
     child: Row(children: [
-      Container(width: 42, height: 42, decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14), gradient: const LinearGradient(colors: [blue, Color(0xFF1764FF)])),
-        child: const Icon(Icons.bolt, color: Colors.white, size: 27)),
+      AnimatedBuilder(
+        animation: _ambient,
+        builder: (_, child) => Transform.scale(
+          scale: 1 + (_ambient.value * .07),
+          child: child,
+        ),
+        child: Container(width: 42, height: 42, decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          gradient: const LinearGradient(colors: [blue, Color(0xFF1764FF)]),
+          boxShadow: [BoxShadow(color: blue.withOpacity(.22), blurRadius: 18, spreadRadius: 1)],
+        ), child: const Icon(Icons.bolt, color: Colors.white, size: 27)),
+      ),
       const SizedBox(width: 11),
       const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('PIDZX', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: 2)),
@@ -126,7 +179,12 @@ class _HomePageState extends State<HomePage> {
   );
 
   Widget _home() => ListView(padding: const EdgeInsets.fromLTRB(18, 8, 18, 18), children: [
-    Container(
+    FadeTransition(
+      opacity: CurvedAnimation(parent: _intro, curve: Curves.easeOut),
+      child: SlideTransition(
+        position: Tween<Offset>(begin: const Offset(0, .12), end: Offset.zero)
+            .animate(CurvedAnimation(parent: _intro, curve: Curves.easeOutBack)),
+        child: Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(25),
@@ -147,6 +205,8 @@ class _HomePageState extends State<HomePage> {
           Expanded(child: _gameButton('FREE FIRE MAX', 'com.dts.freefiremax', Icons.flash_on)),
         ]),
       ]),
+        ),
+      ),
     ),
     const SizedBox(height: 18),
     const _SectionTitle('QUICK TOOLS'),
@@ -299,10 +359,7 @@ class _TrainingPageState extends State<TrainingPage> {
   int hits = 0, shots = 0;
   Offset target = const Offset(.5, .35);
   void moveTarget() {
-    setState(() {
-      shots++;
-      target = Offset(.12 + (shots * 37 % 75) / 100, .18 + (shots * 23 % 55) / 100);
-    });
+    target = Offset(.12 + (shots * 37 % 75) / 100, .18 + (shots * 23 % 55) / 100);
   }
   @override
   Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(18), children: [
@@ -311,14 +368,18 @@ class _TrainingPageState extends State<TrainingPage> {
     const Text('Latihan refleks dan ketepatan sentuhan. Ini mini-game latihan, bukan pengubah bidikan Free Fire.', style: TextStyle(color: Colors.white54, fontSize: 12)),
     const SizedBox(height: 14),
     Container(height: 330, decoration: BoxDecoration(color: const Color(0xFF101B2B), borderRadius: BorderRadius.circular(22), border: Border.all(color: blue.withOpacity(.3))),
-      child: LayoutBuilder(builder: (context, box) => Stack(children: [
+      child: LayoutBuilder(builder: (context, box) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => setState(() { shots++; }),
+        child: Stack(children: [
         Positioned.fill(child: CustomPaint(painter: GridPainter())),
         Positioned(left: target.dx * (box.maxWidth - 54), top: target.dy * (box.maxHeight - 54),
-          child: GestureDetector(onTap: () { setState(() { hits++; }); moveTarget(); },
+          child: GestureDetector(onTap: () { setState(() { shots++; hits++; moveTarget(); }); },
             child: Container(width: 54, height: 54, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: blue, width: 3), color: blue.withOpacity(.16)),
               child: const Icon(Icons.gps_fixed, color: Colors.white, size: 30)))),
         const Positioned(left: 12, top: 12, child: Text('TAP TARGET SECEPATNYA', style: TextStyle(color: blue, fontSize: 10, letterSpacing: 1))),
       ]))),
+    ),
     const SizedBox(height: 12),
     Row(children: [
       Expanded(child: _stat('HITS', '$hits')),
